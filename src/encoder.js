@@ -34,6 +34,27 @@ function encoder(mtype) {
     ("if(q>util.recursionLimit)")
         ("throw Error(\"max depth exceeded\")");
 
+    // In strict mode, reject messages that set more than one field of a oneof before
+    // any bytes are written so an invalid message is never serialized silently.
+    var oneofs = mtype.oneofsArray;
+    if (oneofs.length) {
+        gen("if(w.enforceOneof){")("var oo={}");
+        for (var ooIndex = 0; ooIndex < oneofs.length; ++ooIndex) {
+            var oneof = oneofs[ooIndex].resolve(),
+                seenProp = "oo[" + JSON.stringify(oneof.name) + "]";
+            for (var memberIndex = 0; memberIndex < oneof.fieldsArray.length; ++memberIndex) {
+                var member = oneof.fieldsArray[memberIndex].resolve(),
+                    memberRef = "m" + util.safeProp(member.name);
+                gen("if(%s!=null&&Object.hasOwnProperty.call(m,%j)){", memberRef, member.name)
+                    ("if(" + seenProp + ")")
+                        ("throw Error(" + JSON.stringify(oneof.name + ": multiple values") + ")")
+                    (seenProp + "=1")
+                ("}");
+            }
+        }
+        gen("}");
+    }
+
     var i, ref;
 
     // "when a message is serialized its known fields should be written sequentially by field number"

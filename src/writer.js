@@ -23,6 +23,13 @@ function Writer() {
     this.pos = 0;
 
     /**
+     * Whether encoding enforces that no more than one field of each oneof is set.
+     * Defaults to the value of {@link Writer.enforceOneof}.
+     * @type {boolean}
+     */
+    this.enforceOneof = Writer.enforceOneof;
+
+    /**
      * Backing buffer.
      * @type {Uint8Array}
      */
@@ -46,6 +53,15 @@ function Writer() {
  * @type {number}
  */
 Writer.initialBufferSize = 128;
+
+/**
+ * Whether {@link Type#encode} rejects messages that have more than one field of
+ * the same oneof set. When disabled (the default), every set field is written,
+ * matching the historical permissive behavior. Opt in by setting this to `true`
+ * or by passing a writer whose `enforceOneof` property is enabled.
+ * @type {boolean}
+ */
+Writer.enforceOneof = false;
 
 /**
  * Current write position.

@@ -1243,6 +1243,12 @@ export class Reader {
     discardUnknown: boolean;
 
     /**
+     * Whether decoding enforces that no more than one field of each oneof is set.
+     * Defaults to the value of {@link Reader.enforceOneof}.
+     */
+    enforceOneof: boolean;
+
+    /**
      * Creates a new reader using the specified buffer.
      * @param buffer Buffer to read from
      * @returns A {@link BufferReader} if `buffer` is a Buffer, otherwise a {@link Reader}
@@ -1469,6 +1475,15 @@ export class Reader {
 
     /** Whether readers discard unknown fields while decoding. */
     static discardUnknown: boolean;
+
+    /**
+     * Whether {@link Type#decode} rejects payloads that contain more than one field
+     * of the same oneof. When disabled (the default), the last value on the wire
+     * wins, matching the historical permissive behavior and keeping previously
+     * stored records readable. Opt in by setting this to `true` or by passing a
+     * reader whose `enforceOneof` property is enabled.
+     */
+    static enforceOneof: boolean;
 
     /**
      * Skips the next element of the specified wire type.
@@ -2639,6 +2654,15 @@ export namespace util {
     let recursionLimit: number;
 
     /**
+     * Whether {@link Type#fromObject} rejects plain objects that set more than one
+     * member of the same oneof. Encoding and decoding use the dedicated
+     * `Writer.enforceOneof` and `Reader.enforceOneof` switches instead. All three
+     * default to `false` so historical, permissive behavior is preserved unless an
+     * application explicitly opts in to strict oneof enforcement.
+     */
+    let enforceOneof: boolean;
+
+    /**
      * Makes a property safe for assignment as an own property.
      * @param obj Object
      * @param key Property key
@@ -2927,6 +2951,12 @@ export class Writer {
     /** Write cursor into {@link Writer#buf}. */
     pos: number;
 
+    /**
+     * Whether encoding enforces that no more than one field of each oneof is set.
+     * Defaults to the value of {@link Writer.enforceOneof}.
+     */
+    enforceOneof: boolean;
+
     /** Backing buffer. */
     buf: Uint8Array;
 
@@ -2938,6 +2968,14 @@ export class Writer {
 
     /** Initial backing buffer size in bytes. Defaults to 128. */
     static initialBufferSize: number;
+
+    /**
+     * Whether {@link Type#encode} rejects messages that have more than one field of
+     * the same oneof set. When disabled (the default), every set field is written,
+     * matching the historical permissive behavior. Opt in by setting this to `true`
+     * or by passing a writer whose `enforceOneof` property is enabled.
+     */
+    static enforceOneof: boolean;
 
     /**
      * Current write position.

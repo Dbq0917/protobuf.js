@@ -24,6 +24,30 @@ function genPreserveUnknown(gen, ref) {
 }
 
 /**
+ * Emits a strict-mode guard that rejects a second, distinct member of a oneof.
+ * Re-reading the same field is allowed (last value wins), matching the wire spec.
+ * @param {Codegen} gen Codegen instance
+ * @param {Field} field Oneof member field just decoded
+ * @returns {Codegen} Codegen instance
+ * @inner
+ * @ignore
+ */
+function genOneofGuard(gen, field) {
+    /* eslint-disable no-unexpected-multiline */
+    if (!field.partOf || field.partOf.isProto3Optional)
+        return gen;
+    var oneofName = field.partOf.name,
+        slot = "oo[" + JSON.stringify(oneofName) + "]";
+    return gen
+        ("if(r.enforceOneof){")
+            ("if(" + slot + "!==undefined&&" + slot + "!==" + JSON.stringify(field.name) + ")")
+                ("throw util.ProtocolError(" + JSON.stringify(oneofName + ": multiple values") + ",{instance:m})")
+            (slot + "=" + JSON.stringify(field.name))
+        ("}");
+    /* eslint-enable no-unexpected-multiline */
+}
+
+/**
  * Generates a decoder specific to the specified message type.
  * @param {Type} mtype Message type
  * @returns {Codegen} Codegen instance
@@ -32,6 +56,7 @@ function decoder(mtype) {
     /* eslint-disable no-unexpected-multiline */
     var hasMapField = false,
         needsValueVar = false,
+        hasOneof = false,
         i = 0;
     for (; i < mtype.fieldsArray.length; ++i) {
         var pfield = mtype._fieldsArray[i];
@@ -39,6 +64,8 @@ function decoder(mtype) {
             hasMapField = true;
         if (pfield.resolvedType instanceof Enum || !pfield.repeated && !pfield.map && !pfield.hasPresence)
             needsValueVar = true;
+        if (pfield.partOf && !pfield.partOf.isProto3Optional)
+            hasOneof = true;
     }
     var gen = util.codegen(["r", "l", "z", "q", "g"])
     ("if(!(r instanceof Reader))")
@@ -46,7 +73,8 @@ function decoder(mtype) {
     ("if(q===undefined)q=0")
     ("if(q>Reader.recursionLimit)")
         ("throw Error(\"max depth exceeded\")")
-    ("var c,m" + (hasMapField ? ",k,v" : needsValueVar ? ",v" : ""))
+    ("var c,m" + (hasMapField ? ",k,v" : needsValueVar ? ",v" : "") + (hasOneof ? ",oo" : ""))
+    (hasOneof ? "if(r.enforceOneof)oo={}" : "")
     ("if(l===undefined)")
         ("c=r.len")
     ("else{")
@@ -230,8 +258,12 @@ function decoder(mtype) {
                 ("v=r.%s()", type)
                 ("if(types[%i].valuesById[v]!==undefined){", i)
                     ("%s=v", ref);
-                if (field.partOf) gen
+                if (field.partOf) {
+                    if (!field.partOf.isProto3Optional)
+                        genOneofGuard(gen, field);
+                    gen
                     ("m%s=%j", util.safeProp(field.partOf.name), field.name);
+                }
                 gen
                 ("}else");
                     genPreserveUnknown(gen, "r.raw(s,r.pos)");
@@ -273,8 +305,11 @@ function decoder(mtype) {
                         ("delete %s", ref); // rare/odd case: later default clears earlier non-default
             }
         }
-        if (field.partOf && !closed) gen
+        if (field.partOf && !closed && !field.partOf.isProto3Optional) {
+            genOneofGuard(gen, field);
+            gen
                 ("m%s=%j", util.safeProp(field.partOf.name), field.name);
+        }
         gen
                 ("continue")
             ("}");

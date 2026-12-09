@@ -321,6 +321,17 @@ util.nestingLimit = 32; // protoc: MaxMessageDeclarationNestingDepth
 util.recursionLimit = 100; // protoc: CodedInputStream::default_recursion_limit_
 
 /**
+ * Whether {@link Type#fromObject} rejects plain objects that set more than one
+ * member of the same oneof. Encoding and decoding use the dedicated
+ * `Writer.enforceOneof` and `Reader.enforceOneof` switches instead. All three
+ * default to `false` so historical, permissive behavior is preserved unless an
+ * application explicitly opts in to strict oneof enforcement.
+ * @memberof util
+ * @type {boolean}
+ */
+util.enforceOneof = false;
+
+/**
  * Makes a property safe for assignment as an own property.
  * @memberof util
  * @param {Object.<string,*>} obj Object

@@ -181,7 +181,29 @@ converter.fromObject = function fromObject(mtype) {
             if (!(field.resolvedType instanceof Enum)) gen
     ("}");
         }
-    } return gen
+    }
+    // In strict mode, reject plain objects that set more than one member of a oneof
+    // instead of silently keeping both on the runtime message.
+    var oneofs = mtype.oneofsArray;
+    if (oneofs.length) {
+        gen("if(util.enforceOneof){");
+        for (var ooIndex = 0; ooIndex < oneofs.length; ++ooIndex) {
+            var oneof = oneofs[ooIndex].resolve(),
+                seenVar = "seen" + ooIndex;
+            gen("var " + seenVar + "=false");
+            for (var memberIndex = 0; memberIndex < oneof.fieldsArray.length; ++memberIndex) {
+                var member = oneof.fieldsArray[memberIndex].resolve(),
+                    memberProp = util.safeProp(member.name);
+                gen("if(m%s!=null&&Object.hasOwnProperty.call(m,%j)){", memberProp, member.name)
+                    ("if(" + seenVar + ")")
+                        ("throw Error(" + JSON.stringify(oneof.name + ": multiple values") + ")")
+                    (seenVar + "=true")
+                ("}");
+            }
+        }
+        gen("}");
+    }
+    return gen
     ("return m");
     /* eslint-enable no-unexpected-multiline, block-scoped-var, no-redeclare */
 };

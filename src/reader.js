@@ -50,6 +50,13 @@ function Reader(buffer) {
      * @type {boolean}
      */
     this.discardUnknown = Reader.discardUnknown;
+
+    /**
+     * Whether decoding enforces that no more than one field of each oneof is set.
+     * Defaults to the value of {@link Reader.enforceOneof}.
+     * @type {boolean}
+     */
+    this.enforceOneof = Reader.enforceOneof;
 }
 
 function create_array(buffer) {
@@ -826,6 +833,16 @@ Reader.recursionLimit = util.recursionLimit;
  * @type {boolean}
  */
 Reader.discardUnknown = true;
+
+/**
+ * Whether {@link Type#decode} rejects payloads that contain more than one field
+ * of the same oneof. When disabled (the default), the last value on the wire
+ * wins, matching the historical permissive behavior and keeping previously
+ * stored records readable. Opt in by setting this to `true` or by passing a
+ * reader whose `enforceOneof` property is enabled.
+ * @type {boolean}
+ */
+Reader.enforceOneof = false;
 
 /**
  * Skips the next element of the specified wire type.
