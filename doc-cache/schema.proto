@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package doccache;
+
+// 列表里的一格：index 定位，value 是值。
+// 掏空的格根本不写进字节流，绝不留一个"空值"占位。
+message Cell {
+  uint32 index = 1;
+  sint64 value = 2;
+}
+
+// 单据。所有金额字段一律 sint64（zigzag 变长编码），
+// 负角就是负角，不存在符号被吃掉的可能。
+message Doc {
+  string id = 1;             // 单据号（缓存键）
+  sint64 paid = 2;           // 实付，单位分，可负
+  sint64 fee = 3;            // 手续费，单位分，可负
+  string memo = 4;           // 备注，可空
+  repeated string tags = 5;  // 标签，稠密
+  repeated Cell cells = 6;   // 列表栏：只落有值的格
+  uint32 cells_len = 7;      // 列表原长（含掏空的格），长度全靠它对齐
+  bytes attachment = 8;      // 附件，可空
+}
